@@ -11,7 +11,22 @@ using namespace std;
 
 vector<SOCKET> clients;
 mutex clientsMutex;
+void broadcastMessage(const string& message, SOCKET sender) {
+    clientsMutex.lock();
 
+    for (SOCKET client : clients) {
+        if (client != sender) {
+            send(
+                client,
+                message.c_str(),
+                message.size(),
+                0
+            );
+        }
+    }
+
+    clientsMutex.unlock();
+}
 void handleClient(SOCKET clientSocket) {
     char buffer[1024];
 
@@ -31,8 +46,18 @@ void handleClient(SOCKET clientSocket) {
         }
 
         cout << "Client: " << buffer << endl;
+        broadcastMessage(buffer,clientSocket);
+    }
+    clientsMutex.lock();
+
+    for (auto it = clients.begin(); it != clients.end(); ++it) {
+        if (*it == clientSocket) {
+            clients.erase(it);
+            break;
+        }
     }
 
+    clientsMutex.unlock();
     closesocket(clientSocket);
 }
 
