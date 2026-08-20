@@ -1,12 +1,52 @@
 #include <iostream>
 #include <string>
+#include <thread>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
 #pragma comment(lib, "ws2_32.lib")
 
 using namespace std;
+void sendMessages(SOCKET clientSocket) {
+    while (true) {
+        string message;
 
+        getline(cin, message);
+
+        if (message == "exit") {
+            break;
+        }
+
+        send(
+            clientSocket,
+            message.c_str(),
+            message.size(),
+            0
+        );
+    }
+}
+void receiveMessages(SOCKET clientSocket) {
+    char buffer[1024];
+
+    while (true) {
+        memset(buffer, 0, sizeof(buffer));
+
+        int bytesReceived = recv(
+            clientSocket,
+            buffer,
+            sizeof(buffer) - 1,
+            0
+        );
+
+        if (bytesReceived <= 0) {
+            cout << "Disconnected from server." << endl;
+            break;
+        }
+
+        cout << "\n" << buffer << endl;
+        cout << "You: ";
+    }
+}
 int main() {
     WSADATA wsaData;
 
@@ -28,33 +68,11 @@ int main() {
 
     cout << "Connected to server!" << endl;
 
-    char buffer[1024];
+    thread sendThread(sendMessages, clientSocket);
+    thread receiveThread(receiveMessages, clientSocket);
 
-    while (true) {
-        string message;
-
-        cout << "You: ";
-        getline(cin, message);
-
-        if (message == "exit")
-            break;
-
-        send(clientSocket, message.c_str(), message.size(), 0);
-
-        memset(buffer, 0, sizeof(buffer));
-
-        int bytesReceived = recv(
-            clientSocket,
-            buffer,
-            sizeof(buffer) - 1,
-            0
-        );
-
-        if (bytesReceived <= 0)
-            break;
-
-        cout << "Server: " << buffer << endl;
-    }
+    sendThread.join();
+    receiveThread.join();
 
     closesocket(clientSocket);
 
