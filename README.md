@@ -26,7 +26,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-gcc
 Replace `<repository-url>` with this repository's Git URL:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Krishwall/TCPChatAPP
 cd TCPChatAPP
 ```
 
